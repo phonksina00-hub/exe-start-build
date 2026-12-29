@@ -14,6 +14,7 @@ jobs:
           git fetch -q --depth 1 https://github.com/brunodev85/winlator-app.git 6179f856dc9b16f6c632e4d9ca2691180af0d181
           git checkout -q FETCH_HEAD
           git apply --binary --whitespace=nowarn ../exestart.patch
+          python3 -c 'from pathlib import Path; p=Path("build.gradle"); s=p.read_text(); p.write_text(s.replace("mavenCentral()\n        google()", "google()\n        mavenCentral()"))'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
