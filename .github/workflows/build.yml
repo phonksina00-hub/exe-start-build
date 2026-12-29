@@ -1,0 +1,37 @@
+name: Build exe start APK
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the Winlator source and apply the exe start changes
+        run: |
+          git init -q upstream && cd upstream
+          git fetch -q --depth 1 https://github.com/brunodev85/winlator-app.git 6179f856dc9b16f6c632e4d9ca2691180af0d181
+          git checkout -q FETCH_HEAD
+          git apply --binary --whitespace=nowarn ../exestart.patch
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android build tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "ndk;24.0.8215888" "cmake;3.22.1"
+      - name: Build
+        working-directory: upstream
+        run: bash ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe-start-apk
+          path: upstream/app/build/outputs/apk/debug/*.apk
+      - name: Pack the complete modified source
+        run: cd upstream && zip -qr ../exe-start-source.zip . -x '.git/*' 'app/build/*' 'app/.cxx/*' '.gradle/*'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe-start-source
+          path: exe-start-source.zip
